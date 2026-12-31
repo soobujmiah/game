@@ -3,6 +3,7 @@ import { Audio } from "./audio.js";
 import { Input } from "./input.js";
 import { Storage } from "./storage.js";
 import { overlay, clearOverlay } from "./ui.js";
+import { clamp, rand } from "./utils.js";
 
 // Shared base class for every mini-game. Handles scene/camera setup, disposal
 // of GPU resources, HUD wiring and the pause/overlay plumbing.

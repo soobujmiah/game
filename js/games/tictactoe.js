@@ -17,7 +17,8 @@ export default class MindGrid extends GameBase {
     color: "#ff2d78",
     genre: "Strategy",
     difficulty: "Medium",
-    controls: "Click / tap a cell to place X",
+    controls: "Click / tap a cell to place X · drag/QE rotates view",
+    orbitDrag: true,
   };
 
   constructor(ctx) {
@@ -301,6 +302,7 @@ export default class MindGrid extends GameBase {
   }
 
   update(dt, t) {
+    this.orbitCamera(dt, new THREE.Vector3(0, 6.2, 7.4), new THREE.Vector3(0, 0, 0));
     for (const p of this.pieces) {
       if (p.born < 1) {
         p.born = Math.min(1, p.born + dt * 4);

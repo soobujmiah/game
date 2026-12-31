@@ -14,7 +14,8 @@ export default class CubeSnake extends GameBase {
     color: "#34d399",
     genre: "Arcade",
     difficulty: "Medium",
-    controls: "Arrow keys / WASD · swipe on mobile",
+    controls: "Arrow keys / WASD · swipe · drag/QE to rotate view",
+    orbitDrag: true,
   };
 
   constructor(ctx) {
@@ -71,7 +72,9 @@ export default class CubeSnake extends GameBase {
 
     this.reset();
     this.playing = false;
-    this.camera.position.set(0, 17, 12);
+    this._homePos = new THREE.Vector3(0, 17, 12);
+    this._homeTarget = new THREE.Vector3(0, 0, 0);
+    this.camera.position.copy(this._homePos);
     this.camera.lookAt(0, 0, 0);
   }
 
@@ -182,6 +185,7 @@ export default class CubeSnake extends GameBase {
   }
 
   update(dt, t) {
+    this.orbitCamera(dt, this._homePos, this._homeTarget);
     // Food pulse always
     this.food.rotation.y += dt * 2.2;
     this.food.position.y = CELL * 0.5 + Math.sin(t * 3) * 0.08;
@@ -222,6 +226,30 @@ export default class CubeSnake extends GameBase {
     while (this.segPool.length < this.snake.length) {
       const m = new THREE.Mesh(this.geo, this.bodyMat);
       m.castShadow = true;
+      // The first pooled segment is always the head — give it eyes + tongue.
+      if (this.segPool.length === 0 && !this.tongue) {
+        const eyeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, emissive: 0x666666, emissiveIntensity: 0.4 });
+        const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0a0a12 });
+        for (const sx of [-1, 1]) {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), eyeMat);
+          eye.position.set(sx * 0.21, 0.18, 0.42);
+          const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), pupilMat);
+          pupil.position.set(sx * 0.21, 0.2, 0.54);
+          m.add(eye, pupil);
+        }
+        const tongueMat = new THREE.MeshStandardMaterial({ color: 0xff2d78, emissive: 0xff2d78, emissiveIntensity: 0.7, roughness: 0.4 });
+        this.tongue = new THREE.Group();
+        this.tongue.position.set(0, -0.08, 0.48);
+        for (const sa of [-1, 1]) {
+          const fork = new THREE.Group();
+          fork.rotation.y = sa * 0.38;
+          const tip = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.34), tongueMat);
+          tip.position.z = 0.17;
+          fork.add(tip);
+          this.tongue.add(fork);
+        }
+        m.add(this.tongue);
+      }
       this.segGroup.add(m);
       this.segPool.push(m);
     }
@@ -237,13 +265,20 @@ export default class CubeSnake extends GameBase {
       const a = this._toWorld(prv.x, prv.y);
       const b = this._toWorld(cur.x, cur.y);
       m.position.lerpVectors(a, b, k);
+      m.position.y += Math.sin(t * 6 - i * 0.7) * 0.035;
       m.material = i === 0 ? this.headMat : this.bodyMat;
-      const s = i === 0 ? 1.05 : 0.92;
+      // Taper from head to tail for a more organic snake silhouette.
+      const f = this.snake.length > 1 ? i / (this.snake.length - 1) : 0;
+      const s = i === 0 ? 1.1 : Math.max(0.5, 0.96 - f * 0.44);
       m.scale.set(s, s, s);
       if (i === 0) {
         // face travel direction
         const angle = Math.atan2(this.dir.x, this.dir.y);
         m.rotation.y = angle;
+        if (this.tongue) {
+          const flick = Math.sin(t * 7) > 0.25 ? 1 : 0.12;
+          this.tongue.scale.set(1, 1, flick);
+        }
       }
     }
   }
