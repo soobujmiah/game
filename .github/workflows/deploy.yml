@@ -1,0 +1,43 @@
+name: Deploy to GitHub Pages
+
+# Auto-deploy the whole static site (repo root) on every push to main.
+# Manual runs are also available from the Actions tab (workflow_dispatch).
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+# Permissions the GITHUB_TOKEN needs to publish to GitHub Pages.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Only one Pages deployment at a time; never cancel one already running.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Neon Arcade
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # index.html, assets/, css/ and js/ all live at the repo root.
+          path: '.'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
