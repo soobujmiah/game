@@ -38,6 +38,7 @@ html, body {
 body { touch-action: manipulation; }
 
 #gl {
+  touch-action: none;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -610,6 +611,17 @@ kbd {
   .hud-stats { gap: 6px; }
   .hud-item { min-width: 56px; }
   .panel { padding: 20px; }
+}
+
+/* Phone polish: compact HUD buttons, safe-area padding */
+@media (max-width: 760px) {
+  .icon-btn { width: 36px; height: 36px; font-size: 15px; border-radius: 10px; }
+  .hud-top { padding: 10px; }
+  .hud-actions { gap: 6px; }
+}
+.hub-inner {
+  padding-top: max(22px, env(safe-area-inset-top));
+  padding-bottom: max(40px, env(safe-area-inset-bottom));
 }
 
 @media (prefers-reduced-motion: reduce) {

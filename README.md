@@ -25,7 +25,8 @@ so it deploys anywhere static files can be served.
 
 Features: high scores + lifetime stats (localStorage), achievements, settings
 (sound / music / graphics quality / touch sensitivity), synthesized sound
-effects and music, keyboard + mouse + touch controls, and an orbitable
+effects and music, keyboard + mouse + touch controls (including drag-to-move on touch screens), a বাংলা/
+English interface toggle, and an orbitable
 3D perspective in every game (drag, hold `Q`/`E`, or use the HUD ⟲/🔄/⟳
 buttons). All models are articulated 3D (running characters, a bird with
 flapping wing pivots, a detailed fighter ship...) with particle polish.

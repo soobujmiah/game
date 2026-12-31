@@ -15,6 +15,75 @@ let currentGame = null;
 let currentDef = null;
 let hubBuilt = false;
 
+// ---- language (English / বাংলা) -------------------------------------------
+const LANG = {
+  en: {
+    hero1: "Pick a game.", hero2: "Beat your best.",
+    heroSub: "A 3D arcade that lives in your browser — no downloads, no accounts, just play.",
+    statGames: "Games played", statScore: "Total score", statBest: "Best score",
+    statCoins: "Coins banked", statTime: "Time in arcade",
+    lineup: "The line-up", gamesWord: "games",
+    foot1: "Built with Three.js · runs fully in your browser",
+    foot2: "Progress saves on this device",
+    loaderHint: "11 games · high scores · achievements",
+    hudScore: "Score", hudLevel: "Level", hudLives: "Lives", hudTime: "Time",
+    hudHint: "Drag / Q E to rotate view · Esc to pause",
+    gameOver: "Game Over", score: "Score", best: "Best", coins: "Coins",
+    levelReached: "Level reached", timeLabel: "Time",
+    playAgain: "↻ Play Again", arcadeBtn: "🏠 Arcade",
+    recordBadge: "🏆 New personal best!", unlocked: "Unlocked",
+    bestWord: "Best", notPlayed: "Not played yet",
+    settingsTitle: "⚙️ Settings", language: "Language",
+    sound: "Sound effects", music: "Music", quality: "Graphics quality",
+    qualityHigh: "High", qualityLow: "Low (better FPS)",
+    sensitivity: "Touch sensitivity", resetAll: "Reset all progress",
+    resetBtn: "Reset", resetConfirm: "Reset all scores, stats and achievements?",
+    resetDone: "Progress reset", done: "Done",
+    achievementsTitle: "🏆 Achievements", close: "Close",
+  },
+  bn: {
+    hero1: "একটা গেম বেছে নাও।", hero2: "তোমার সেরাটা ভাঙো!",
+    heroSub: "ব্রাউজারেই চলা 3D আর্কেড — ডাউনলোড নেই, অ্যাকাউন্ট নেই, শুধু খেলা!",
+    statGames: "খেলা হয়েছে", statScore: "মোট স্কোর", statBest: "সেরা স্কোর",
+    statCoins: "জমানো কয়েন", statTime: "আর্কেডে সময়",
+    lineup: "গেমের লাইন-আপ", gamesWord: "গেম",
+    foot1: "Three.js দিয়ে তৈরি · পুরোপুরি ব্রাউজারে চলে",
+    foot2: "অগ্রগতি এই ডিভাইসেই সেভ থাকে",
+    loaderHint: "১১ গেম · হাই স্কোর · অ্যাচিভমেন্ট",
+    hudScore: "স্কোর", hudLevel: "লেভেল", hudLives: "লাইফ", hudTime: "সময়",
+    hudHint: "ঘোরাতে ড্র্যাগ / Q E · পজ করতে Esc",
+    gameOver: "খেলা শেষ", score: "স্কোর", best: "সেরা", coins: "কয়েন",
+    levelReached: "পৌঁছানো লেভেল", timeLabel: "সময়",
+    playAgain: "↻ আবার খেলো", arcadeBtn: "🏠 আর্কেড",
+    recordBadge: "🏆 নতুন ব্যক্তিগত সেরা!", unlocked: "আনলক হয়েছে",
+    bestWord: "সেরা", notPlayed: "এখনো খেলা হয়নি",
+    settingsTitle: "⚙️ সেটিংস", language: "ভাষা",
+    sound: "সাউন্ড ইফেক্ট", music: "মিউজিক", quality: "গ্রাফিক্স কোয়ালিটি",
+    qualityHigh: "হাই", qualityLow: "লো (ভালো FPS)",
+    sensitivity: "টাচ সেনসিটিভিটি", resetAll: "সব অগ্রগতি রিসেট",
+    resetBtn: "রিসেট", resetConfirm: "সব স্কোর, স্ট্যাট আর অ্যাচিভমেন্ট রিসেট হবে?",
+    resetDone: "অগ্রগতি রিসেট হয়েছে", done: "হয়ে গেছে",
+    achievementsTitle: "🏆 অ্যাচিভমেন্ট", close: "বন্ধ করো",
+  },
+};
+
+function curLang() {
+  return Storage.settings.lang === "bn" ? "bn" : "en";
+}
+function t(key) {
+  return LANG[curLang()]?.[key] ?? LANG.en[key] ?? key;
+}
+function applyLang() {
+  const lang = curLang();
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    const k = node.dataset.i18n;
+    if (LANG[lang][k]) node.textContent = LANG[lang][k];
+  });
+  const btn = document.getElementById("btn-lang");
+  if (btn) btn.textContent = lang === "bn" ? "EN" : "বাং";
+}
+
 // ---------------------------------------------------------------------------
 // Hub
 // ---------------------------------------------------------------------------
@@ -51,7 +120,7 @@ function refreshHubStats() {
           <span class="chip">${def.meta.genre}</span>
           <span class="chip chip-diff">${def.meta.difficulty}</span>
         </div>
-        <div class="game-card-best">${best ? `Best ${best.toLocaleString()}` : "Not played yet"}</div>
+        <div class="game-card-best">${best ? `${t("bestWord")} ${best.toLocaleString()}` : t("notPlayed")}</div>
       </div>
       <div class="game-card-play">▶</div>`;
     card.onclick = () => {
@@ -112,23 +181,23 @@ function handleGameOver(score, meta = {}) {
   const newAchievements = checkAchievements();
 
   const rows = [
-    `<div class="score-row"><span>Score</span><b>${Math.floor(score).toLocaleString()}</b></div>`,
-    `<div class="score-row"><span>Best</span><b>${Math.max(result.prev, Math.floor(score)).toLocaleString()}</b></div>`,
+    `<div class="score-row"><span>${t("score")}</span><b>${Math.floor(score).toLocaleString()}</b></div>`,
+    `<div class="score-row"><span>${t("best")}</span><b>${Math.max(result.prev, Math.floor(score)).toLocaleString()}</b></div>`,
   ];
-  if (meta.coins) rows.push(`<div class="score-row"><span>Coins</span><b>+${meta.coins}</b></div>`);
-  if (meta.level) rows.push(`<div class="score-row"><span>Level reached</span><b>${meta.level}</b></div>`);
-  if (meta.time) rows.push(`<div class="score-row"><span>Time</span><b>${formatSecs(meta.time)}</b></div>`);
+  if (meta.coins) rows.push(`<div class="score-row"><span>${t("coins")}</span><b>+${meta.coins}</b></div>`);
+  if (meta.level) rows.push(`<div class="score-row"><span>${t("levelReached")}</span><b>${meta.level}</b></div>`);
+  if (meta.time) rows.push(`<div class="score-row"><span>${t("timeLabel")}</span><b>${formatSecs(meta.time)}</b></div>`);
 
   currentGame.showOverlay(`
     <div class="panel">
-      <div class="panel-eyebrow" style="color:${def.meta.color}">Game Over</div>
+      <div class="panel-eyebrow" style="color:${def.meta.color}">${t("gameOver")}</div>
       <h2 class="panel-title">${def.meta.icon} ${def.meta.title}</h2>
-      ${result.isRecord ? `<div class="record-badge">🏆 New personal best!</div>` : ""}
+      ${result.isRecord ? `<div class="record-badge">${t("recordBadge")}</div>` : ""}
       <div class="score-rows">${rows.join("")}</div>
-      ${newAchievements.length ? `<div class="ach-pop">Unlocked: ${newAchievements.map((a) => a.title).join(", ")}</div>` : ""}
+      ${newAchievements.length ? `<div class="ach-pop">${t("unlocked")}: ${newAchievements.map((a) => a.title).join(", ")}</div>` : ""}
       <div class="btn-col">
-        <button class="btn btn-primary" data-action="again">↻ Play Again</button>
-        <button class="btn btn-ghost" data-action="exit">🏠 Arcade</button>
+        <button class="btn btn-primary" data-action="again">${t("playAgain")}</button>
+        <button class="btn btn-ghost" data-action="exit">${t("arcadeBtn")}</button>
       </div>
     </div>`);
   currentGame.bindOverlay({
@@ -244,22 +313,33 @@ function openSettings() {
   Audio.click();
   const s = Storage.settings;
   UI.openModal({
-    title: "⚙️ Settings",
+    title: t("settingsTitle"),
     body: `
-      <div class="setting-row"><label>Sound effects</label><input type="checkbox" id="set-sound" ${s.sound ? "checked" : ""}></div>
-      <div class="setting-row"><label>Music</label><input type="checkbox" id="set-music" ${s.music ? "checked" : ""}></div>
-      <div class="setting-row"><label>Graphics quality</label>
-        <select id="set-quality">
-          <option value="high" ${s.quality === "high" ? "selected" : ""}>High</option>
-          <option value="low" ${s.quality === "low" ? "selected" : ""}>Low (better FPS)</option>
+      <div class="setting-row"><label>${t("language")}</label>
+        <select id="set-lang">
+          <option value="en" ${curLang() === "en" ? "selected" : ""}>English</option>
+          <option value="bn" ${curLang() === "bn" ? "selected" : ""}>বাংলা</option>
         </select>
       </div>
-      <div class="setting-row"><label>Touch sensitivity</label><input type="range" id="set-sens" min="0.5" max="2" step="0.1" value="${s.sensitivity}"><span id="set-sens-val">${s.sensitivity.toFixed(1)}</span></div>
-      <div class="setting-row danger"><label>Reset all progress</label><button class="btn btn-danger" id="set-reset">Reset</button></div>
+      <div class="setting-row"><label>${t("sound")}</label><input type="checkbox" id="set-sound" ${s.sound ? "checked" : ""}></div>
+      <div class="setting-row"><label>${t("music")}</label><input type="checkbox" id="set-music" ${s.music ? "checked" : ""}></div>
+      <div class="setting-row"><label>${t("quality")}</label>
+        <select id="set-quality">
+          <option value="high" ${s.quality === "high" ? "selected" : ""}>${t("qualityHigh")}</option>
+          <option value="low" ${s.quality === "low" ? "selected" : ""}>${t("qualityLow")}</option>
+        </select>
+      </div>
+      <div class="setting-row"><label>${t("sensitivity")}</label><input type="range" id="set-sens" min="0.5" max="2" step="0.1" value="${s.sensitivity}"><span id="set-sens-val">${s.sensitivity.toFixed(1)}</span></div>
+      <div class="setting-row danger"><label>${t("resetAll")}</label><button class="btn btn-danger" id="set-reset">${t("resetBtn")}</button></div>
     `,
-    actions: [{ label: "Done", primary: true }],
+    actions: [{ label: t("done"), primary: true }],
   });
 
+  UI.el("set-lang").onchange = (e) => {
+    Storage.updateSettings({ lang: e.target.value });
+    applyLang();
+    refreshHubStats();
+  };
   UI.el("set-sound").onchange = (e) => {
     Storage.updateSettings({ sound: e.target.checked });
     Audio.setSound(e.target.checked);
@@ -277,12 +357,12 @@ function openSettings() {
     Storage.updateSettings({ sensitivity: Number(e.target.value) });
   };
   UI.el("set-reset").onclick = () => {
-    if (confirm("Reset all scores, stats and achievements?")) {
+    if (confirm(t("resetConfirm"))) {
       Storage.resetAll();
       applySettings();
       UI.closeModal();
       refreshHubStats();
-      UI.toast("Progress reset", "info");
+      UI.toast(t("resetDone"), "info");
     }
   };
 }
@@ -307,9 +387,15 @@ function openAchievements() {
       <div><div class="ach-title">${a.title}</div><div class="ach-desc">${a.desc}</div></div>
     </div>`;
   }).join("") + `</div>`;
-  UI.openModal({ title: "🏆 Achievements", body: html, actions: [{ label: "Close", primary: true }] });
+  UI.openModal({ title: t("achievementsTitle"), body: html, actions: [{ label: t("close"), primary: true }] });
 }
 
+UI.el("btn-lang").onclick = () => {
+  Storage.updateSettings({ lang: curLang() === "bn" ? "en" : "bn" });
+  applyLang();
+  refreshHubStats();
+  Audio.click();
+};
 UI.el("btn-settings").onclick = openSettings;
 UI.el("btn-achievements").onclick = openAchievements;
 
@@ -318,6 +404,7 @@ UI.el("btn-achievements").onclick = openAchievements;
 // ---------------------------------------------------------------------------
 function boot() {
   applySettings();
+  applyLang();
   buildHub();
   refreshHubStats();
 

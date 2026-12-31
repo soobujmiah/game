@@ -27,7 +27,7 @@
       </div>
       <div class="loader-bar"><div id="loader-fill"></div></div>
       <div id="loader-text" class="loader-text">Booting engine</div>
-      <div class="loader-hint">11 games · high scores · achievements</div>
+      <div class="loader-hint" data-i18n="loaderHint">11 games · high scores · achievements</div>
     </div>
   </div>
 
@@ -40,34 +40,35 @@
           <div class="brand-text">NEON<span>ARCADE</span></div>
         </div>
         <div class="header-actions">
+          <button id="btn-lang" class="icon-btn" title="Language / ভাষা">বাং</button>
           <button id="btn-achievements" class="icon-btn" title="Achievements">🏆</button>
           <button id="btn-settings" class="icon-btn" title="Settings">⚙️</button>
         </div>
       </header>
 
       <div class="hero">
-        <h1>Pick a game.<br /><em>Beat your best.</em></h1>
-        <p>A 3D arcade that lives in your browser — no downloads, no accounts, just play.</p>
+        <h1><span data-i18n="hero1">Pick a game.</span><br /><em data-i18n="hero2">Beat your best.</em></h1>
+        <p data-i18n="heroSub">A 3D arcade that lives in your browser — no downloads, no accounts, just play.</p>
       </div>
 
       <div class="stats-strip">
-        <div class="stat"><span class="stat-value" id="stat-games">0</span><span class="stat-label">Games played</span></div>
-        <div class="stat"><span class="stat-value" id="stat-score">0</span><span class="stat-label">Total score</span></div>
-        <div class="stat"><span class="stat-value" id="stat-best">0</span><span class="stat-label">Best score</span></div>
-        <div class="stat"><span class="stat-value" id="stat-coins">0</span><span class="stat-label">Coins banked</span></div>
-        <div class="stat"><span class="stat-value" id="stat-time">0m</span><span class="stat-label">Time in arcade</span></div>
+        <div class="stat"><span class="stat-value" id="stat-games">0</span><span data-i18n="statGames" class="stat-label">Games played</span></div>
+        <div class="stat"><span class="stat-value" id="stat-score">0</span><span data-i18n="statScore" class="stat-label">Total score</span></div>
+        <div class="stat"><span class="stat-value" id="stat-best">0</span><span data-i18n="statBest" class="stat-label">Best score</span></div>
+        <div class="stat"><span class="stat-value" id="stat-coins">0</span><span data-i18n="statCoins" class="stat-label">Coins banked</span></div>
+        <div class="stat"><span class="stat-value" id="stat-time">0m</span><span data-i18n="statTime" class="stat-label">Time in arcade</span></div>
       </div>
 
       <div class="grid-head">
-        <h2>The line-up</h2>
-        <span class="grid-count"><b id="game-count">11</b> games</span>
+        <h2 data-i18n="lineup">The line-up</h2>
+        <span class="grid-count"><b id="game-count">11</b> <span data-i18n="gamesWord">games</span></span>
       </div>
       <div id="game-grid" class="game-grid"></div>
 
       <footer class="hub-footer">
-        <span>Built with Three.js · runs fully in your browser</span>
+        <span data-i18n="foot1">Built with Three.js · runs fully in your browser</span>
         <span class="footer-dot">•</span>
-        <span>Progress saves on this device</span>
+        <span data-i18n="foot2">Progress saves on this device</span>
       </footer>
     </div>
   </section>
@@ -77,10 +78,10 @@
     <div id="hud" class="hud hidden">
       <div class="hud-top">
         <div class="hud-stats">
-          <div class="hud-item"><span class="hud-label">Score</span><span class="hud-value" id="hud-score">0</span></div>
-          <div class="hud-item" id="hud-level-wrap"><span class="hud-label">Level</span><span class="hud-value" id="hud-level">1</span></div>
-          <div class="hud-item" id="hud-lives-wrap"><span class="hud-label">Lives</span><span class="hud-value" id="hud-lives">3</span></div>
-          <div class="hud-item" id="hud-time-wrap"><span class="hud-label">Time</span><span class="hud-value" id="hud-time">0:00</span></div>
+          <div class="hud-item"><span data-i18n="hudScore" class="hud-label">Score</span><span class="hud-value" id="hud-score">0</span></div>
+          <div class="hud-item" id="hud-level-wrap"><span data-i18n="hudLevel" class="hud-label">Level</span><span class="hud-value" id="hud-level">1</span></div>
+          <div class="hud-item" id="hud-lives-wrap"><span data-i18n="hudLives" class="hud-label">Lives</span><span class="hud-value" id="hud-lives">3</span></div>
+          <div class="hud-item" id="hud-time-wrap"><span data-i18n="hudTime" class="hud-label">Time</span><span class="hud-value" id="hud-time">0:00</span></div>
         </div>
         <div class="hud-actions">
           <button id="btn-orbit-left" class="icon-btn" title="Rotate view left (hold Q)">⟲</button>
@@ -90,7 +91,7 @@
           <button id="btn-exit" class="icon-btn" title="Back to arcade">✕</button>
         </div>
       </div>
-      <div class="hud-hint">Drag / Q E to rotate view · Esc to pause</div>
+      <div class="hud-hint" data-i18n="hudHint">Drag / Q E to rotate view · Esc to pause</div>
     </div>
     <div id="game-overlay" class="game-overlay"></div>
   </section>

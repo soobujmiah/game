@@ -65,7 +65,7 @@ export default class Dariyabandha extends GameBase {
     color: "#22c55e",
     genre: "Bangladeshi",
     difficulty: "Medium",
-    controls: "WASD / Arrows move · Space dash · drag/QE rotates",
+    controls: "WASD / Arrows / drag to move · Space dash · drag/QE rotates view",
   };
 
   constructor(ctx) {
@@ -378,6 +378,7 @@ export default class Dariyabandha extends GameBase {
         <p class="panel-sub">You are the green raider. Dash past the blue defenders on every line, touch the flag at the far end, then race back home — without getting tagged!</p>
         <div class="controls-grid">
           <div><kbd>WASD</kbd><kbd>←↑↓→</kbd><span>Move</span></div>
+          <div><kbd>Drag</kbd><span>Move on touch / mouse</span></div>
           <div><kbd>Space</kbd><span>Dash</span></div>
           <div><kbd>Drag</kbd><kbd>Q</kbd><kbd>E</kbd><span>Rotate view</span></div>
         </div>
@@ -467,8 +468,14 @@ export default class Dariyabandha extends GameBase {
     this.dashT = Math.max(0, this.dashT - dt);
     this.dashCd = Math.max(0, this.dashCd - dt);
 
+    // Touch/mouse drag-to-move (analog) when no keys are held.
+    let analogMag = 1;
+    if (ix === 0 && iz === 0) {
+      const dv = this.input.dragVector();
+      if (dv) { ix = dv.x; iz = dv.y; analogMag = dv.mag; }
+    }
     const len = Math.hypot(ix, iz);
-    const speed = 7.4 * (this.dashT > 0 ? 1.85 : 1);
+    const speed = 7.4 * (this.dashT > 0 ? 1.85 : 1) * (len >= 1 ? 1 : Math.max(0.35, analogMag));
     let movingSpeed = 0;
     if (len > 0) {
       const vx = (ix / len) * speed;
