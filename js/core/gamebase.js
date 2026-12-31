@@ -27,6 +27,136 @@ export class GameBase {
 
     this._disposables = new Set();
     this._timers = [];
+
+    // ---- camera orbit (perspective rotate) ---------------------------
+    this.orbitYaw = 0;
+    this.orbitPitch = 0;
+    this.orbitHold = 0; // -1/0/+1 from HUD hold buttons
+    this.autoRotate = false;
+    this._orbitDrag = null;
+    this._orbitHandlers = [];
+    this._attachOrbitDrag();
+
+    // ---- shared particle bursts (polish) -----------------------------
+    this._particles = [];
+    this._particleGeo = new THREE.BoxGeometry(0.17, 0.17, 0.17);
+  }
+
+  // ---- camera orbit ---------------------------------------------------
+  // Drag with the right mouse button anywhere, with the left button in
+  // games whose meta sets `orbitDrag: true`, or hold Q/E (yaw) and R/F
+  // (pitch). HUD buttons and the auto-rotate toggle feed the same state.
+  _attachOrbitDrag() {
+    const overlayVisible = () => document.getElementById("game-overlay")?.classList.contains("visible");
+    const onDown = (e) => {
+      if (!this.running || this.over || overlayVisible()) return;
+      if (e.target?.closest?.("button")) return;
+      const leftOK = e.button === 0 && (this.constructor.meta?.orbitDrag || e.altKey);
+      if (leftOK || e.button === 2) {
+        this._orbitDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+      }
+    };
+    const onMove = (e) => {
+      const d = this._orbitDrag;
+      if (!d || e.pointerId !== d.id) return;
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      d.x = e.clientX;
+      d.y = e.clientY;
+      if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true;
+      if (d.moved) {
+        this.orbitYaw += dx * 0.006;
+        this.orbitPitch = clamp(this.orbitPitch + dy * 0.004, -0.7, 0.7);
+        this.input.clearQueues(); // a camera drag is not a tap/swipe
+      }
+    };
+    const onUp = (e) => {
+      if (this._orbitDrag && e.pointerId === this._orbitDrag.id) this._orbitDrag = null;
+    };
+    const onCtx = (e) => {
+      if (this.running && !this.over) e.preventDefault();
+    };
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("contextmenu", onCtx);
+    this._orbitHandlers = [
+      ["pointerdown", onDown],
+      ["pointermove", onMove],
+      ["pointerup", onUp],
+      ["pointercancel", onUp],
+      ["contextmenu", onCtx],
+    ];
+  }
+
+  _orbitTick(dt) {
+    if (this.input.isDown("orbitLeft")) this.orbitYaw += dt * 1.9;
+    if (this.input.isDown("orbitRight")) this.orbitYaw -= dt * 1.9;
+    if (this.input.isDown("orbitPitchUp")) this.orbitPitch = clamp(this.orbitPitch - dt * 1.2, -0.7, 0.7);
+    if (this.input.isDown("orbitPitchDown")) this.orbitPitch = clamp(this.orbitPitch + dt * 1.2, -0.7, 0.7);
+    if (this.orbitHold) this.orbitYaw += this.orbitHold * dt * 1.9;
+    if (this.autoRotate) this.orbitYaw += dt * 0.5;
+  }
+
+  // Position the camera at `basePos` (the game's home view), rotated by the
+  // player's orbit yaw/pitch around `target`, then look at the target.
+  orbitCamera(dt, basePos, target) {
+    this._orbitTick(dt);
+    const offset = new THREE.Vector3().subVectors(basePos, target);
+    const sph = new THREE.Spherical().setFromVector3(offset);
+    sph.theta += this.orbitYaw;
+    sph.phi = clamp(sph.phi + this.orbitPitch, 0.22, 1.48);
+    const pos = new THREE.Vector3().setFromSpherical(sph).add(target);
+    this.camera.position.copy(pos);
+    this.camera.lookAt(target);
+  }
+
+  // ---- particles ------------------------------------------------------
+  burst(pos, color = 0xffd166, n = 14, speed = 7, life = 0.7) {
+    for (let i = 0; i < n; i++) {
+      const mesh = new THREE.Mesh(
+        this._particleGeo,
+        new THREE.MeshBasicMaterial({ color, transparent: true })
+      );
+      mesh.position.copy(pos);
+      mesh.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3));
+      const vel = new THREE.Vector3(rand(-1, 1), rand(-0.4, 1.1), rand(-1, 1));
+      if (vel.lengthSq() < 0.001) vel.set(0, 1, 0);
+      vel.normalize().multiplyScalar(rand(speed * 0.35, speed));
+      this.scene.add(mesh);
+      this._particles.push({ mesh, vel, life, maxLife: life, spin: rand(3, 9) });
+    }
+    while (this._particles.length > 260) {
+      const old = this._particles.shift();
+      this.scene.remove(old.mesh);
+      old.mesh.material.dispose();
+    }
+  }
+
+  _updateParticles(dt) {
+    for (let i = this._particles.length - 1; i >= 0; i--) {
+      const p = this._particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.scene.remove(p.mesh);
+        p.mesh.material.dispose();
+        this._particles.splice(i, 1);
+        continue;
+      }
+      p.vel.y -= 6.5 * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.rotation.x += p.spin * dt;
+      p.mesh.rotation.y += p.spin * 0.7 * dt;
+      p.mesh.material.opacity = clamp(p.life / p.maxLife, 0, 1);
+    }
+  }
+
+  // Runs after update() every frame (wired by the host). Override-friendly:
+  // games that define their own postUpdate should call super.postUpdate().
+  postUpdate(dt, t) {
+    if (this.paused) return;
+    this._updateParticles(dt);
   }
 
   // ---- resource helpers ---------------------------------------------
@@ -165,6 +295,9 @@ export class GameBase {
   destroy() {
     this._timers.forEach((id) => clearTimeout(id));
     this._timers = [];
+    for (const [type, fn] of this._orbitHandlers) window.removeEventListener(type, fn);
+    this._orbitHandlers = [];
+    this._particles = [];
     this.scene.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
       if (o.material) {

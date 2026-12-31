@@ -113,4 +113,6 @@ export const ACHIEVEMENTS = [
   { id: "score_1000", title: "Arcade Legend", desc: "Score 1000+ in any game" },
   { id: "games_10", title: "Regular", desc: "Play 10 games" },
   { id: "collector", title: "Collector", desc: "Bank 250 coins" },
+  { id: "local_hero", title: "Local Hero", desc: "Play a Bangladeshi traditional game" },
+  { id: "variety", title: "Variety Star", desc: "Play 6 different games" },
 ];

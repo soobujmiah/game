@@ -141,6 +141,7 @@ export default class MemoryMatrix extends GameBase {
         matched: false,
         targetRot: Math.PI,
         pop: 0,
+        phase: i * 0.7,
       });
     });
 

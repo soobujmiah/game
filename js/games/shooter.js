@@ -22,18 +22,68 @@ export default class StarBlaster extends GameBase {
 
     this._buildStars();
 
-    // Ship
+    // Ship — detailed 3D fighter: tapered fuselage, nose cone, glossy
+    // cockpit, swept wings with nav lights, twin cannons, tail fins and a
+    // flickering engine flame.
     this.ship = new THREE.Group();
-    const hullMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 0.5, roughness: 0.25, metalness: 0.6 });
-    const body = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.7, 6), hullMat);
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 0.45, roughness: 0.25, metalness: 0.65 });
+    const wingMat = new THREE.MeshStandardMaterial({ color: 0xff2d78, emissive: 0xff2d78, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.5 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1b2438, roughness: 0.35, metalness: 0.75 });
+
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.52, 1.9, 12), hullMat);
     body.rotation.x = -Math.PI / 2;
-    const wingMat = new THREE.MeshStandardMaterial({ color: 0xff2d78, emissive: 0xff2d78, emissiveIntensity: 0.6, roughness: 0.3, metalness: 0.5 });
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 0.7), wingMat);
-    wing.position.z = 0.35;
+    body.position.z = -0.1;
+    body.castShadow = true;
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 12), hullMat);
+    nose.rotation.x = -Math.PI / 2;
+    nose.position.z = -1.5;
+    nose.castShadow = true;
+    const cockpit = new THREE.Mesh(
+      new THREE.SphereGeometry(0.3, 20, 14),
+      new THREE.MeshStandardMaterial({ color: 0xff8ac2, emissive: 0xff2d78, emissiveIntensity: 0.35, roughness: 0.08, metalness: 0.9 })
+    );
+    cockpit.scale.set(0.85, 0.65, 1.7);
+    cockpit.position.set(0, 0.34, -0.35);
+    const finV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.55, 0.55), wingMat);
+    finV.position.set(0, 0.38, 0.8);
+    const finH = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.45), wingMat);
+    finH.position.set(0, 0.12, 0.85);
+    this.ship.add(body, nose, cockpit, finV, finH);
+
+    const navMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.1, 0.62), wingMat);
+      wing.position.set(side * 1.05, -0.05, 0.55);
+      wing.rotation.y = side * -0.48;
+      wing.castShadow = true;
+      const nav = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), navMat);
+      nav.position.set(side * 1.72, -0.05, 0.92);
+      const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.95, 8), darkMat);
+      cannon.rotation.x = Math.PI / 2;
+      cannon.position.set(side * 0.58, -0.12, -0.95);
+      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.14, 8), navMat);
+      tip.rotation.x = Math.PI / 2;
+      tip.position.set(side * 0.58, -0.12, -1.4);
+      this.ship.add(wing, nav, cannon, tip);
+    }
+
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0xff8a3d, transparent: true, opacity: 0.85 });
+    this.flame = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.15, 12), flameMat);
+    this.flame.rotation.x = Math.PI / 2;
+    this.flame.position.z = 1.45;
+    const flameInner = new THREE.Mesh(
+      new THREE.ConeGeometry(0.17, 0.8, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95 })
+    );
+    flameInner.rotation.x = Math.PI / 2;
+    flameInner.position.z = 1.3;
+    this.flameInner = flameInner;
+    this.ship.add(this.flame, flameInner);
+
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture(64, "rgba(34,211,238,0.8)", "rgba(34,211,238,0)"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     glow.scale.set(4, 4, 1);
     glow.position.z = 0.6;
-    this.ship.add(body, wing, glow);
+    this.ship.add(glow);
     this.shipEngine = glow;
     this.scene.add(this.ship);
 
@@ -294,6 +344,11 @@ export default class StarBlaster extends GameBase {
     this.ship.rotation.z = damp(this.ship.rotation.z, -this.velX * 0.03, 10, dt);
     this.ship.rotation.x = damp(this.ship.rotation.x, this.velY * 0.02, 10, dt);
     this.shipEngine.scale.setScalar(4 + Math.sin(t * 20) * 0.5);
+    if (this.flame) {
+      const flick = 0.85 + Math.sin(t * 43) * 0.3;
+      this.flame.scale.set(1, flick, 1);
+      this.flameInner.scale.set(1, 0.8 + Math.sin(t * 51 + 1) * 0.35, 1);
+    }
 
     if (this.inv > 0) {
       this.inv -= dt;

@@ -11,6 +11,11 @@ const KEY_ALIASES = {
   action: ["Space", "Enter"],
   pause: ["Escape", "KeyP"],
   shoot: ["Space", "KeyJ"],
+  // Camera orbit (perspective rotate)
+  orbitLeft: ["KeyQ"],
+  orbitRight: ["KeyE"],
+  orbitPitchUp: ["KeyR"],
+  orbitPitchDown: ["KeyF"],
 };
 
 class InputManager {

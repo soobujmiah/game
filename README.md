@@ -19,10 +19,16 @@ so it deploys anywhere static files can be served.
 | **Block Breaker** 🧱 | Arcade | Breakout with power-ups and levels |
 | **Memory Matrix** 🧠 | Puzzle | Flip-and-match pairs on growing boards |
 | **Mind Grid** ✖️ | Strategy | Tic-tac-toe against a minimax AI |
+| **Dariyabandha** 🇧🇩 | Bangladeshi | দাড়িয়াবান্দা — dash past line defenders, grab the flag, race home |
+| **Bagh-Chal** 🐅 | Bangladeshi | বাঘ-ছাগল — tiger-and-goats strategy duel vs AI (play either side) |
+| **Ludo 3D** 🎲 | Bangladeshi | লুডু — 3D dice and tokens against the computer |
 
 Features: high scores + lifetime stats (localStorage), achievements, settings
 (sound / music / graphics quality / touch sensitivity), synthesized sound
-effects and music, keyboard + mouse + touch controls.
+effects and music, keyboard + mouse + touch controls, and an orbitable
+3D perspective in every game (drag, hold `Q`/`E`, or use the HUD ⟲/🔄/⟳
+buttons). All models are articulated 3D (running characters, a bird with
+flapping wing pivots, a detailed fighter ship...) with particle polish.
 
 ## 🚀 Deploy to GitHub Pages (GitHub Actions)
 

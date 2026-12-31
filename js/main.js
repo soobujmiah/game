@@ -177,6 +177,10 @@ function checkAchievements() {
   if (st.bestScore >= 1000) grant("score_1000");
   if (st.gamesPlayed >= 10) grant("games_10");
   if (st.coins >= 250) grant("collector");
+  const localGames = ["dariyabandha", "baghchal", "ludo"];
+  if (localGames.some((id) => Storage.getScore(id) > 0)) grant("local_hero");
+  const playedKinds = GAMES.filter((g) => Storage.getScore(g.meta.id) > 0).length;
+  if (playedKinds >= 6) grant("variety");
   return unlocked;
 }
 
@@ -197,6 +201,32 @@ UI.el("btn-pause").onclick = () => {
     if (currentGame.paused) currentGame.resumeGame();
     else currentGame.pause();
   }
+};
+
+// Camera orbit buttons: hold ⟲/⟳ to rotate, 🔄 toggles auto-rotate.
+function bindOrbitHold(id, dir) {
+  const btn = UI.el(id);
+  if (!btn) return;
+  const start = (e) => {
+    e.preventDefault();
+    if (currentGame) currentGame.orbitHold = dir;
+    Audio.click();
+  };
+  const end = () => {
+    if (currentGame) currentGame.orbitHold = 0;
+  };
+  btn.addEventListener("pointerdown", start);
+  btn.addEventListener("pointerup", end);
+  btn.addEventListener("pointerleave", end);
+  btn.addEventListener("pointercancel", end);
+}
+bindOrbitHold("btn-orbit-left", 1);
+bindOrbitHold("btn-orbit-right", -1);
+UI.el("btn-orbit-auto").onclick = () => {
+  if (!currentGame) return;
+  currentGame.autoRotate = !currentGame.autoRotate;
+  UI.el("btn-orbit-auto").classList.toggle("active", currentGame.autoRotate);
+  Audio.click();
 };
 UI.el("btn-exit").onclick = () => exitToHub();
 

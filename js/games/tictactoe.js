@@ -151,10 +151,22 @@ export default class MindGrid extends GameBase {
       const b = new THREE.Mesh(this.xGeo[1], this.xMat);
       b.rotation.y = -Math.PI / 4;
       group.add(a, b);
+      // Joint spheres at the crossing and bar ends for a chunkier 3D X.
+      const jointGeo = new THREE.SphereGeometry(0.13, 12, 10);
+      const center = new THREE.Mesh(jointGeo, this.xMat);
+      group.add(center);
+      for (const [jx, jz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) {
+        const j = new THREE.Mesh(jointGeo, this.xMat);
+        j.position.set(jx, 0, jz);
+        j.scale.setScalar(0.8);
+        group.add(j);
+      }
     } else {
       const o = new THREE.Mesh(this.oGeo, this.oMat);
       o.rotation.x = Math.PI / 2;
-      group.add(o);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), this.oMat);
+      core.scale.y = 0.55;
+      group.add(o, core);
     }
     group.scale.setScalar(0.01);
     this.scene.add(group);
