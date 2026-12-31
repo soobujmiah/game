@@ -254,15 +254,19 @@ export class GameBase {
     this.paused = true;
     this.ctx.engine.setPaused(true);
     this.audio.click();
+    const bn = Storage.settings.lang === "bn";
+    const P = bn
+      ? { eyebrow: "বিরতি", title: "একটু জিরিয়ে নাও", resume: "▶ আবার শুরু", restart: "↻ আবার শুরু থেকে", quit: "✕ আর্কেডে ফিরে যাও" }
+      : { eyebrow: "Paused", title: "Take a breather", resume: "▶ Resume", restart: "↻ Restart", quit: "✕ Quit to Arcade" };
     this.showOverlay(`
       <div class="panel">
-        <div class="panel-eyebrow">Paused</div>
-        <h2 class="panel-title">Take a breather</h2>
+        <div class="panel-eyebrow">${P.eyebrow}</div>
+        <h2 class="panel-title">${P.title}</h2>
         <p class="panel-sub">${this.constructor.meta?.title ?? "Game"}</p>
         <div class="btn-col">
-          <button class="btn btn-primary" data-action="resume">▶ Resume</button>
-          <button class="btn btn-ghost" data-action="restart">↻ Restart</button>
-          <button class="btn btn-ghost" data-action="exit">✕ Quit to Arcade</button>
+          <button class="btn btn-primary" data-action="resume">${P.resume}</button>
+          <button class="btn btn-ghost" data-action="restart">${P.restart}</button>
+          <button class="btn btn-ghost" data-action="exit">${P.quit}</button>
         </div>
       </div>`);
     this.bindOverlay({

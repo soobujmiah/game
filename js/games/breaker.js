@@ -81,7 +81,7 @@ export default class BlockBreaker extends GameBase {
     this.scene.add(this.ballLight);
 
     this.brickGroup = new THREE.Group();
-    this.scene.add(thisbrickGroup);
+    this.scene.add(this.brickGroup);
     this.powerups = [];
 
     this.camera.position.set(0, 11, 9.5);
@@ -242,6 +242,8 @@ export default class BlockBreaker extends GameBase {
     const sw = this.input.swipe();
     if (sw === "left") this.paddleX -= 2.2;
     if (sw === "right") this.paddleX += 2.2;
+    const dv = this.input.dragVector(true);
+    if (dv) this.paddleX += dv.x * 26 * dt;
     this.paddleX = clamp(this.paddleX, -FIELD_W / 2 + this.paddle.scale.x / 2, FIELD_W / 2 - this.paddle.scale.x / 2);
     this.paddle.position.x = this.paddleX;
 

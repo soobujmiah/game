@@ -27,6 +27,7 @@ class InputManager {
     this.pointerQueue = [];
     this.enabled = true;
     this._touchStart = null;
+    this._dragState = null;
     this._bound = [];
   }
 
@@ -77,6 +78,23 @@ class InputManager {
     window.addEventListener("touchend", onTouchEnd, { passive: true });
     this._bound.push(["touchstart", onTouchStart], ["touchend", onTouchEnd]);
 
+    // Analog drag tracking (touch/mouse drag-to-move controls)
+    const onDragDown = (e) => {
+      this._dragState = { id: e.pointerId, type: e.pointerType, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY };
+    };
+    const onDragMove = (e) => {
+      const d = this._dragState;
+      if (d && e.pointerId === d.id) { d.x = e.clientX; d.y = e.clientY; }
+    };
+    const onDragUp = (e) => {
+      if (this._dragState && e.pointerId === this._dragState.id) this._dragState = null;
+    };
+    window.addEventListener("pointerdown", onDragDown);
+    window.addEventListener("pointermove", onDragMove);
+    window.addEventListener("pointerup", onDragUp);
+    window.addEventListener("pointercancel", onDragUp);
+    this._bound.push(["pointerdown", onDragDown], ["pointermove", onDragMove], ["pointerup", onDragUp], ["pointercancel", onDragUp]);
+
     // Mouse clicks (touch already feeds tapQueue via touchend)
     const onPointerDown = (e) => {
       if (!this.enabled || e.pointerType === "touch") return;
@@ -123,6 +141,20 @@ class InputManager {
 
   endFrame() {
     this.justPressed.clear();
+  }
+
+  // Analog drag vector since pointerdown, or null when idle/tiny.
+  // {x, y} magnitude is 0..1 (strength grows with drag distance).
+  dragVector(touchOnly = false) {
+    const d = this._dragState;
+    if (!d) return null;
+    if (touchOnly && d.type !== "touch") return null;
+    const dx = d.x - d.sx;
+    const dy = d.y - d.sy;
+    const mag = Math.hypot(dx, dy);
+    if (mag < 10) return null;
+    const strength = Math.min(1, mag / 70);
+    return { x: (dx / mag) * strength, y: (dy / mag) * strength, mag: strength };
   }
 
   clearQueues() {

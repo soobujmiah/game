@@ -11,6 +11,10 @@ import BaghChal from "./baghchal.js";
 import Ludo3D from "./ludo.js";
 
 export const GAMES = [
+  // Bangladeshi traditional games lead the line-up.
+  Dariyabandha,
+  BaghChal,
+  Ludo3D,
   NeonRunner,
   CubeSnake,
   FlappyCube,
@@ -19,9 +23,6 @@ export const GAMES = [
   BlockBreaker,
   MemoryMatrix,
   MindGrid,
-  Dariyabandha,
-  BaghChal,
-  Ludo3D,
 ];
 
 export function getGame(id) {

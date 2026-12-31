@@ -9,6 +9,7 @@ const DEFAULTS = {
     music: true,
     quality: "high", // "high" | "low"
     sensitivity: 1,
+    lang: "en", // "en" | "bn"
   },
   stats: {
     gamesPlayed: 0,
