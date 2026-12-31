@@ -24,13 +24,20 @@ Features: high scores + lifetime stats (localStorage), achievements, settings
 (sound / music / graphics quality / touch sensitivity), synthesized sound
 effects and music, keyboard + mouse + touch controls.
 
-## 🚀 Deploy to GitHub Pages
+## 🚀 Deploy to GitHub Pages (GitHub Actions)
 
-1. Push this repo to GitHub (default branch `main`).
-2. Repo **Settings → Pages**.
-3. Under "Build and deployment → Source", choose **Deploy from a branch**.
-4. Branch: `main`, Folder: `/ (root)` → **Save**.
-5. Wait ~1 minute, then visit `https://<username>.github.io/game/`.
+Deployment is automated by [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
+every push to `main` builds and publishes the site via GitHub Actions
+(`actions/deploy-pages`). There is nothing to build — the repo root is the site.
+
+One-time setup if Pages has never been enabled for this repo:
+
+1. Repo **Settings → Pages**.
+2. Under "Build and deployment → Source", choose **GitHub Actions**
+   (the workflow's `configure-pages` step may also enable it automatically).
+3. Merge/push to `main` (or run the workflow manually from the **Actions**
+   tab → "Deploy to GitHub Pages" → **Run workflow**).
+4. Wait ~1 minute, then visit `https://<username>.github.io/game/`.
 
 Locally you can run it with any static server, e.g.:
 
