@@ -1,1 +1,60 @@
-# game
+# Neon Arcade 🎮
+
+A **3D mini-game arcade website** built with [Three.js](https://threejs.org/).
+Each game runs fully in the browser — no backend, no accounts, no installs.
+Everything (including the Three.js library) is self-contained in this repo,
+so it deploys anywhere static files can be served.
+
+**Live site:** after enabling Pages (see below) → <https://soobujmiah.github.io/game/>
+
+## 🎲 Games
+
+| Game | Genre | Description |
+|---|---|---|
+| **Neon Runner** 🏃 | Arcade | Endless 3-lane runner — jump, slide, dodge, collect coins |
+| **Cube Snake** 🐍 | Arcade | The classic snake on a glowing 3D grid |
+| **Flappy Cube** 🐤 | Arcade | Flap through neon pipe walls |
+| **Stack Tower** 🗼 | Puzzle | Time your drops, build the tallest tower |
+| **Star Blaster** 🚀 | Shooter | Space shooter — asteroids, drones, power-ups |
+| **Block Breaker** 🧱 | Arcade | Breakout with power-ups and levels |
+| **Memory Matrix** 🧠 | Puzzle | Flip-and-match pairs on growing boards |
+| **Mind Grid** ✖️ | Strategy | Tic-tac-toe against a minimax AI |
+
+Features: high scores + lifetime stats (localStorage), achievements, settings
+(sound / music / graphics quality / touch sensitivity), synthesized sound
+effects and music, keyboard + mouse + touch controls.
+
+## 🚀 Deploy to GitHub Pages
+
+1. Push this repo to GitHub (default branch `main`).
+2. Repo **Settings → Pages**.
+3. Under "Build and deployment → Source", choose **Deploy from a branch**.
+4. Branch: `main`, Folder: `/ (root)` → **Save**.
+5. Wait ~1 minute, then visit `https://<username>.github.io/game/`.
+
+Locally you can run it with any static server, e.g.:
+
+```bash
+python3 -m http.server 8000   # then open http://localhost:8000
+# or: npx serve .
+```
+
+## ➕ Add a new game
+
+1. Create `js/games/<your-game>.js` exporting a class that extends `GameBase`
+   (copy one of the existing games as a template). Define `static meta`
+   with `id`, `title`, `tagline`, `icon`, `color`, `genre`, `difficulty`,
+   `controls`, and implement `start()` + `update(dt, t)`.
+2. Register it in `js/games/index.js`.
+3. It automatically appears in the hub with its own high score.
+
+The shared engine lives in `js/core/` (`engine`, `input`, `audio`, `storage`,
+`ui`, `gamebase`). Games receive a context object with `setHud`, `onGameOver`,
+`onRestart`, `onExit`, plus access to the singletons — see `js/main.js`.
+
+## 🛠 Tech
+
+- Three.js 0.188.0 (vendored in `assets/`, no CDN)
+- Vanilla ES modules + CSS — no build step
+- Procedural WebAudio sound (no audio files)
+- localStorage persistence (`neonarcade.v1`)
