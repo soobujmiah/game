@@ -1,0 +1,315 @@
+import { Engine } from "./core/engine.js";
+import { Input } from "./core/input.js";
+import { Audio } from "./core/audio.js";
+import { Storage, ACHIEVEMENTS } from "./core/storage.js";
+import { createHub } from "./hub.js";
+import { GAMES, GAME_COUNT } from "./games/index.js";
+import * as UI from "./core/ui.js";
+
+const canvas = UI.el("gl");
+const engine = new Engine(canvas);
+Input.attach();
+
+let hub = null;
+let currentGame = null;
+let currentDef = null;
+let hubBuilt = false;
+
+// ---------------------------------------------------------------------------
+// Hub
+// ---------------------------------------------------------------------------
+function buildHub() {
+  hub = createHub(engine);
+  engine.setScene(hub.scene, hub.camera);
+  engine.start((dt, t) => hub.update(dt, t));
+  hubBuilt = true;
+}
+
+function refreshHubStats() {
+  const s = Storage.stats;
+  UI.el("stat-games").textContent = s.gamesPlayed.toLocaleString();
+  UI.el("stat-score").textContent = s.totalScore.toLocaleString();
+  UI.el("stat-best").textContent = s.bestScore.toLocaleString();
+  UI.el("stat-coins").textContent = s.coins.toLocaleString();
+  UI.el("stat-time").textContent = `${Math.floor(s.playtime / 60)}m`;
+  UI.el("game-count").textContent = GAME_COUNT;
+
+  const grid = UI.el("game-grid");
+  grid.innerHTML = "";
+  for (const def of GAMES) {
+    const best = Storage.getScore(def.meta.id);
+    const card = document.createElement("button");
+    card.className = "game-card";
+    card.style.setProperty("--accent", def.meta.color);
+    card.innerHTML = `
+      <div class="game-card-glow"></div>
+      <div class="game-card-icon">${def.meta.icon}</div>
+      <div class="game-card-body">
+        <div class="game-card-title">${def.meta.title}</div>
+        <div class="game-card-tag">${def.meta.tagline}</div>
+        <div class="game-card-meta">
+          <span class="chip">${def.meta.genre}</span>
+          <span class="chip chip-diff">${def.meta.difficulty}</span>
+        </div>
+        <div class="game-card-best">${best ? `Best ${best.toLocaleString()}` : "Not played yet"}</div>
+      </div>
+      <div class="game-card-play">▶</div>`;
+    card.onclick = () => {
+      Audio.init();
+      Audio.click();
+      launch(def);
+    };
+    card.onmouseenter = () => Audio.hover();
+    grid.appendChild(card);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Game lifecycle
+// ---------------------------------------------------------------------------
+function launch(def) {
+  if (currentGame) {
+    currentGame.destroy();
+    currentGame = null;
+  }
+  currentDef = def;
+  UI.showScreen("game-screen");
+  UI.setHudVisible(true);
+  UI.clearOverlay();
+  Input.clearQueues();
+
+  const ctx = {
+    engine,
+    audio: Audio,
+    input: Input,
+    storage: Storage,
+    settings: Storage.settings,
+    setHud: (o) => UI.setHud(o),
+    onGameOver: (score, meta) => handleGameOver(score, meta),
+    onRestart: () => launch(currentDef),
+    onExit: () => exitToHub(),
+  };
+
+  const game = new def(ctx);
+  currentGame = game;
+  engine.setScene(game.scene, game.camera);
+  engine.setPaused(false);
+  engine.start((dt, t) => game.update(dt, t));
+  game.start();
+  UI.toast(`${def.meta.icon} ${def.meta.title}`, "info", 1400);
+}
+
+function handleGameOver(score, meta = {}) {
+  const def = currentDef;
+  if (!def) return;
+  const result = Storage.submitScore(def.meta.id, score);
+  Storage.addCoins(meta.coins || 0);
+  Storage.addPlaytime(meta.time || 0);
+  const newAchievements = checkAchievements();
+
+  const rows = [
+    `<div class="score-row"><span>Score</span><b>${Math.floor(score).toLocaleString()}</b></div>`,
+    `<div class="score-row"><span>Best</span><b>${Math.max(result.prev, Math.floor(score)).toLocaleString()}</b></div>`,
+  ];
+  if (meta.coins) rows.push(`<div class="score-row"><span>Coins</span><b>+${meta.coins}</b></div>`);
+  if (meta.level) rows.push(`<div class="score-row"><span>Level reached</span><b>${meta.level}</b></div>`);
+  if (meta.time) rows.push(`<div class="score-row"><span>Time</span><b>${formatSecs(meta.time)}</b></div>`);
+
+  currentGame.showOverlay(`
+    <div class="panel">
+      <div class="panel-eyebrow" style="color:${def.meta.color}">Game Over</div>
+      <h2 class="panel-title">${def.meta.icon} ${def.meta.title}</h2>
+      ${result.isRecord ? `<div class="record-badge">🏆 New personal best!</div>` : ""}
+      <div class="score-rows">${rows.join("")}</div>
+      ${newAchievements.length ? `<div class="ach-pop">Unlocked: ${newAchievements.map((a) => a.title).join(", ")}</div>` : ""}
+      <div class="btn-col">
+        <button class="btn btn-primary" data-action="again">↻ Play Again</button>
+        <button class="btn btn-ghost" data-action="exit">🏠 Arcade</button>
+      </div>
+    </div>`);
+  currentGame.bindOverlay({
+    again: () => launch(currentDef),
+    exit: () => exitToHub(),
+  });
+  if (result.isRecord) Audio.win();
+  refreshHubStats();
+}
+
+function exitToHub() {
+  if (currentGame) {
+    currentGame.destroy();
+    currentGame = null;
+  }
+  currentDef = null;
+  engine.setPaused(false);
+  UI.clearOverlay();
+  UI.setHudVisible(false);
+  UI.showScreen("hub");
+  refreshHubStats();
+  if (hubBuilt) {
+    engine.setScene(hub.scene, hub.camera);
+    engine.start((dt, t) => hub.update(dt, t));
+  }
+  Audio.click();
+}
+
+function formatSecs(s) {
+  const m = Math.floor(s / 60);
+  const r = Math.floor(s % 60);
+  return `${m}:${String(r).padStart(2, "0")}`;
+}
+
+// ---------------------------------------------------------------------------
+// Achievements
+// ---------------------------------------------------------------------------
+function checkAchievements() {
+  const unlocked = [];
+  const grant = (id) => {
+    if (Storage.unlock(id)) {
+      const a = ACHIEVEMENTS.find((x) => x.id === id);
+      if (a) unlocked.push(a);
+    }
+  };
+  const st = Storage.stats;
+  if (st.gamesPlayed >= 1) grant("first_game");
+  if (st.bestScore >= 100) grant("score_100");
+  if (st.bestScore >= 500) grant("score_500");
+  if (st.bestScore >= 1000) grant("score_1000");
+  if (st.gamesPlayed >= 10) grant("games_10");
+  if (st.coins >= 250) grant("collector");
+  return unlocked;
+}
+
+// ---------------------------------------------------------------------------
+// Pause
+// ---------------------------------------------------------------------------
+window.addEventListener("keydown", (e) => {
+  if (e.code !== "Escape" && e.code !== "KeyP") return;
+  if (UI.isModalOpen()) return;
+  if (!currentGame) return;
+  if (currentGame.over) return;
+  if (currentGame.paused) currentGame.resumeGame();
+  else currentGame.pause();
+});
+
+UI.el("btn-pause").onclick = () => {
+  if (currentGame && !currentGame.over) {
+    if (currentGame.paused) currentGame.resumeGame();
+    else currentGame.pause();
+  }
+};
+UI.el("btn-exit").onclick = () => exitToHub();
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+function openSettings() {
+  Audio.click();
+  const s = Storage.settings;
+  UI.openModal({
+    title: "⚙️ Settings",
+    body: `
+      <div class="setting-row"><label>Sound effects</label><input type="checkbox" id="set-sound" ${s.sound ? "checked" : ""}></div>
+      <div class="setting-row"><label>Music</label><input type="checkbox" id="set-music" ${s.music ? "checked" : ""}></div>
+      <div class="setting-row"><label>Graphics quality</label>
+        <select id="set-quality">
+          <option value="high" ${s.quality === "high" ? "selected" : ""}>High</option>
+          <option value="low" ${s.quality === "low" ? "selected" : ""}>Low (better FPS)</option>
+        </select>
+      </div>
+      <div class="setting-row"><label>Touch sensitivity</label><input type="range" id="set-sens" min="0.5" max="2" step="0.1" value="${s.sensitivity}"><span id="set-sens-val">${s.sensitivity.toFixed(1)}</span></div>
+      <div class="setting-row danger"><label>Reset all progress</label><button class="btn btn-danger" id="set-reset">Reset</button></div>
+    `,
+    actions: [{ label: "Done", primary: true }],
+  });
+
+  UI.el("set-sound").onchange = (e) => {
+    Storage.updateSettings({ sound: e.target.checked });
+    Audio.setSound(e.target.checked);
+  };
+  UI.el("set-music").onchange = (e) => {
+    Storage.updateSettings({ music: e.target.checked });
+    Audio.setMusic(e.target.checked);
+  };
+  UI.el("set-quality").onchange = (e) => {
+    Storage.updateSettings({ quality: e.target.value });
+    engine.setQuality(e.target.value);
+  };
+  UI.el("set-sens").oninput = (e) => {
+    UI.el("set-sens-val").textContent = Number(e.target.value).toFixed(1);
+    Storage.updateSettings({ sensitivity: Number(e.target.value) });
+  };
+  UI.el("set-reset").onclick = () => {
+    if (confirm("Reset all scores, stats and achievements?")) {
+      Storage.resetAll();
+      applySettings();
+      UI.closeModal();
+      refreshHubStats();
+      UI.toast("Progress reset", "info");
+    }
+  };
+}
+
+function applySettings() {
+  const s = Storage.settings;
+  Audio.setSound(s.sound);
+  Audio.setMusic(s.music);
+  engine.setQuality(s.quality);
+}
+
+// ---------------------------------------------------------------------------
+// Achievements modal
+// ---------------------------------------------------------------------------
+function openAchievements() {
+  Audio.click();
+  const unlocked = Storage.achievements;
+  const html = `<div class="ach-list">` + ACHIEVEMENTS.map((a) => {
+    const has = !!unlocked[a.id];
+    return `<div class="ach-item ${has ? "unlocked" : ""}">
+      <div class="ach-icon">${has ? "🏆" : "🔒"}</div>
+      <div><div class="ach-title">${a.title}</div><div class="ach-desc">${a.desc}</div></div>
+    </div>`;
+  }).join("") + `</div>`;
+  UI.openModal({ title: "🏆 Achievements", body: html, actions: [{ label: "Close", primary: true }] });
+}
+
+UI.el("btn-settings").onclick = openSettings;
+UI.el("btn-achievements").onclick = openAchievements;
+
+// ---------------------------------------------------------------------------
+// Boot
+// ---------------------------------------------------------------------------
+function boot() {
+  applySettings();
+  buildHub();
+  refreshHubStats();
+
+  const fill = UI.el("loader-fill");
+  const text = UI.el("loader-text");
+  const steps = ["Booting engine", "Building neon world", "Polishing pixels", "Ready"];
+  let i = 0;
+  const tick = () => {
+    i++;
+    fill.style.width = `${Math.min(100, (i / steps.length) * 100)}%`;
+    text.textContent = steps[Math.min(i, steps.length - 1)];
+    if (i < steps.length) setTimeout(tick, 220);
+    else {
+      UI.showScreen("hub");
+      UI.el("loader").classList.add("done");
+    }
+  };
+  tick();
+}
+
+// Initialise audio on the first user gesture (browser autoplay policy).
+const initAudioOnce = () => {
+  Audio.init();
+  Audio.setSound(Storage.settings.sound);
+  Audio.setMusic(Storage.settings.music);
+  window.removeEventListener("pointerdown", initAudioOnce);
+  window.removeEventListener("keydown", initAudioOnce);
+};
+window.addEventListener("pointerdown", initAudioOnce);
+window.addEventListener("keydown", initAudioOnce);
+
+boot();
