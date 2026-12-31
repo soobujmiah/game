@@ -232,6 +232,7 @@ export default class FlappyCube extends GameBase {
         p.scored = true;
         this.score += 1;
         this.audio.coin();
+        this.burst(this.bird.position, 0xffd166, 8, 4, 0.4);
         this.hud({ score: this.score });
       }
       if (this.inv <= 0 && Math.abs(p.z) < 0.75) {

@@ -6,8 +6,23 @@ import StarBlaster from "./shooter.js";
 import BlockBreaker from "./breaker.js";
 import MemoryMatrix from "./memory.js";
 import MindGrid from "./tictactoe.js";
+import Dariyabandha from "./dariyabandha.js";
+import BaghChal from "./baghchal.js";
+import Ludo3D from "./ludo.js";
 
-export const GAMES = [NeonRunner, CubeSnake, FlappyCube, StackTower, StarBlaster, BlockBreaker, MemoryMatrix, MindGrid];
+export const GAMES = [
+  NeonRunner,
+  CubeSnake,
+  FlappyCube,
+  StackTower,
+  StarBlaster,
+  BlockBreaker,
+  MemoryMatrix,
+  MindGrid,
+  Dariyabandha,
+  BaghChal,
+  Ludo3D,
+];
 
 export function getGame(id) {
   return GAMES.find((g) => g.meta.id === id) || null;

@@ -172,6 +172,7 @@ export default class CubeSnake extends GameBase {
       this.grow += 1;
       this.interval = Math.max(0.075, 0.2 - this.foodCount * 0.004);
       this.audio.coin();
+      this.burst(this.food.position, 0xff2d78, 12, 5.5, 0.55);
       this._placeFood();
     }
     if (this.grow > 0) this.grow -= 1;

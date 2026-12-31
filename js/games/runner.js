@@ -47,20 +47,68 @@ export default class NeonRunner extends GameBase {
     // Distant city silhouette
     this._buildCity();
 
-    // Player
+    // Player — articulated 3D runner (head, torso, swinging arms/legs)
     const glowTex = makeGlowTexture(64, "rgba(34,211,238,0.9)", "rgba(34,211,238,0)");
     this.player = new THREE.Group();
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(0.9, 0.9, 0.9),
-      new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 0.7, roughness: 0.25, metalness: 0.5 })
-    );
-    body.position.y = 0.45;
-    body.castShadow = true;
-    this.playerBody = body;
+    const rig = new THREE.Group();
+    this.playerBody = rig;
+    const suitMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.45 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x16203d, roughness: 0.5, metalness: 0.3 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf2c9a0, roughness: 0.6 });
+    const pinkMat = new THREE.MeshStandardMaterial({ color: 0xff2d78, emissive: 0xff2d78, emissiveIntensity: 0.85, roughness: 0.3 });
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.36), suitMat);
+    torso.position.y = 1.08;
+    torso.castShadow = true;
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.54, 0.18), darkMat);
+    pack.position.set(0, 1.12, 0.27);
+    pack.castShadow = true;
+    const packLight = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.04), pinkMat);
+    packLight.position.set(0, 1.24, 0.37);
+    const head = new THREE.Group();
+    head.position.y = 1.62;
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.27, 20, 16), skinMat);
+    skull.castShadow = true;
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.13, 0.08), pinkMat);
+    visor.position.set(0, 0.03, -0.23);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.285, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.45), darkMat);
+    cap.position.y = 0.03;
+    head.add(skull, visor, cap);
+    rig.add(torso, pack, packLight, head);
+
+    const mkLimb = (x, y, upperGeo, upperMat, endGeo, endMat) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, y, 0);
+      const upper = new THREE.Mesh(upperGeo, upperMat);
+      upper.castShadow = true;
+      pivot.add(upper);
+      if (endGeo) {
+        const end = new THREE.Mesh(endGeo, endMat);
+        pivot.add(end);
+      }
+      rig.add(pivot);
+      return pivot;
+    };
+    // Arms hang from shoulder pivots; hands are small spheres at the cuff.
+    this.armL = mkLimb(-0.42, 1.36, new THREE.BoxGeometry(0.18, 0.58, 0.18), suitMat, new THREE.SphereGeometry(0.11, 12, 10), skinMat);
+    this.armL.children[0].position.y = -0.28;
+    this.armL.children[1].position.y = -0.6;
+    this.armR = mkLimb(0.42, 1.36, new THREE.BoxGeometry(0.18, 0.58, 0.18), suitMat, new THREE.SphereGeometry(0.11, 12, 10), skinMat);
+    this.armR.children[0].position.y = -0.28;
+    this.armR.children[1].position.y = -0.6;
+    // Legs hang from hip pivots; shoes are bright pink boxes.
+    this.legL = mkLimb(-0.18, 0.74, new THREE.BoxGeometry(0.22, 0.66, 0.22), darkMat, new THREE.BoxGeometry(0.24, 0.14, 0.42), pinkMat);
+    this.legL.children[0].position.y = -0.33;
+    this.legL.children[1].position.set(0, -0.68, -0.07);
+    this.legR = mkLimb(0.18, 0.74, new THREE.BoxGeometry(0.22, 0.66, 0.22), darkMat, new THREE.BoxGeometry(0.24, 0.14, 0.42), pinkMat);
+    this.legR.children[0].position.y = -0.33;
+    this.legR.children[1].position.set(0, -0.68, -0.07);
+    this.runPhase = 0;
+
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.7 }));
-    glow.scale.set(3.2, 3.2, 1);
-    glow.position.y = 0.5;
-    this.player.add(body, glow);
+    glow.scale.set(3.4, 3.4, 1);
+    glow.position.y = 0.9;
+    this.player.add(rig, glow);
     this.scene.add(this.player);
 
     // Shared materials
@@ -268,6 +316,30 @@ export default class NeonRunner extends GameBase {
       this.playerBody.visible = Math.floor(t * 14) % 2 === 0;
     } else {
       this.playerBody.visible = true;
+    }
+
+    // Limb animation: sprint cycle on the ground, tuck in air, stretch on slide.
+    if (this.slideT > 0) {
+      this.legL.rotation.x = -1.15;
+      this.legR.rotation.x = -0.95;
+      this.armL.rotation.x = 0.7;
+      this.armR.rotation.x = 0.85;
+    } else if (!this.grounded) {
+      this.legL.rotation.x = -0.75;
+      this.legR.rotation.x = 0.4;
+      this.armL.rotation.x = -2.4;
+      this.armR.rotation.x = -2.1;
+      this.armL.rotation.z = 0.5;
+      this.armR.rotation.z = -0.5;
+    } else {
+      this.armL.rotation.z = 0;
+      this.armR.rotation.z = 0;
+      this.runPhase += dt * (9 + this.speed * 0.45);
+      const swing = Math.sin(this.runPhase) * 0.9;
+      this.legL.rotation.x = swing;
+      this.legR.rotation.x = -swing;
+      this.armL.rotation.x = -swing * 0.85;
+      this.armR.rotation.x = swing * 0.85;
     }
 
     // ---- world scroll ----

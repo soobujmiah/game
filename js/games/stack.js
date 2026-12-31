@@ -210,7 +210,10 @@ export default class StackTower extends GameBase {
       }
     }
 
-    if (!this.playing) return;
+    if (!this.playing) {
+      this.orbitCamera(dt, new THREE.Vector3(10, 8, 10), new THREE.Vector3(0, 1.5, 0));
+      return;
+    }
     if (this.paused || this.over) return;
 
     this.time += dt;

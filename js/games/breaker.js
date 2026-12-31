@@ -206,6 +206,7 @@ export default class BlockBreaker extends GameBase {
   update(dt, t) {
     if (!this.playing) {
       this.ball.rotation.y += dt;
+      this.orbitCamera(dt, new THREE.Vector3(0, 11, 9.5), new THREE.Vector3(0, 0, -7));
       return;
     }
     if (this.paused || this.over) return;
