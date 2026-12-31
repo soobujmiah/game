@@ -21,7 +21,8 @@ export default class MemoryMatrix extends GameBase {
     color: "#34d399",
     genre: "Puzzle",
     difficulty: "Easy",
-    controls: "Click / tap tiles to flip",
+    controls: "Click / tap tiles to flip · drag/QE rotates view",
+    orbitDrag: true,
   };
 
   constructor(ctx) {
@@ -207,6 +208,7 @@ export default class MemoryMatrix extends GameBase {
       const gained = 100 + this.level * 10;
       this.score += gained;
       this.audio.match();
+      this.burst(b.mesh.position, 0x34d399, 12, 5, 0.6);
       this.hud({ score: this.score });
       if (this.pairsLeft <= 0) this._levelComplete();
     } else {
@@ -244,9 +246,11 @@ export default class MemoryMatrix extends GameBase {
   }
 
   update(dt, t) {
-    // Card animations
+    this.orbitCamera(dt, new THREE.Vector3(0, 0.5, 10.5), new THREE.Vector3(0, 0, 0));
+    // Card animations — gentle idle float, matched cards hover a touch higher.
     for (const c of this.cards) {
       c.mesh.rotation.y = damp(c.mesh.rotation.y, c.targetRot, 14, dt);
+      c.mesh.position.z = (c.matched ? 0.18 : 0.05) + Math.sin(t * 2 + c.phase) * 0.035;
       if (c.pop > 0) {
         c.pop = Math.max(0, c.pop - dt * 2.2);
         const s = 1 + easeOutBack(c.pop) * 0.25;

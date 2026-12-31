@@ -347,6 +347,7 @@ export default class BaghChal extends GameBase {
       t.position.copy(this._pointWorld(corner));
       t.rotation.y = Math.atan2(-t.position.x, -t.position.z);
       this.scene.add(t);
+      this._allPieces.push(t);
       this.pieceAt[corner] = t;
     }
     this._clearHighlights();
@@ -410,6 +411,7 @@ export default class BaghChal extends GameBase {
     g.rotation.y = Math.atan2(-w.x, -w.z);
     g.scale.setScalar(0.01);
     this.scene.add(g);
+    this._allPieces.push(g);
     this.pieceAt[at] = g;
     this.anims.push({ kind: "pop", group: g, t: 0, dur: 0.4 });
     this.audio.bounce();

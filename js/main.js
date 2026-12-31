@@ -92,9 +92,13 @@ function launch(def) {
 
   const game = new def(ctx);
   currentGame = game;
+  UI.el("btn-orbit-auto")?.classList.remove("active");
   engine.setScene(game.scene, game.camera);
   engine.setPaused(false);
-  engine.start((dt, t) => game.update(dt, t));
+  engine.start((dt, t) => {
+    game.update(dt, t);
+    game.postUpdate?.(dt, t);
+  });
   game.start();
   UI.toast(`${def.meta.icon} ${def.meta.title}`, "info", 1400);
 }
@@ -222,12 +226,15 @@ function bindOrbitHold(id, dir) {
 }
 bindOrbitHold("btn-orbit-left", 1);
 bindOrbitHold("btn-orbit-right", -1);
-UI.el("btn-orbit-auto").onclick = () => {
-  if (!currentGame) return;
-  currentGame.autoRotate = !currentGame.autoRotate;
-  UI.el("btn-orbit-auto").classList.toggle("active", currentGame.autoRotate);
-  Audio.click();
-};
+const orbitAutoBtn = UI.el("btn-orbit-auto");
+if (orbitAutoBtn) {
+  orbitAutoBtn.onclick = () => {
+    if (!currentGame) return;
+    currentGame.autoRotate = !currentGame.autoRotate;
+    orbitAutoBtn.classList.toggle("active", currentGame.autoRotate);
+    Audio.click();
+  };
+}
 UI.el("btn-exit").onclick = () => exitToHub();
 
 // ---------------------------------------------------------------------------

@@ -14,7 +14,8 @@ export default class StackTower extends GameBase {
     color: "#8b5cf6",
     genre: "Puzzle",
     difficulty: "Easy",
-    controls: "Space / Click / Tap to drop",
+    controls: "Space / Click / Tap to drop · drag/QE rotates view",
+    orbitDrag: true,
   };
 
   constructor(ctx) {
@@ -73,6 +74,11 @@ export default class StackTower extends GameBase {
     m.position.set(x, y, z);
     m.castShadow = true;
     m.receiveShadow = true;
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(m.geometry),
+      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })
+    );
+    m.add(edges);
     return m;
   }
 
@@ -180,6 +186,7 @@ export default class StackTower extends GameBase {
     this.score += 10 + (perfect ? 5 + this.combo : 0);
     if (perfect) this.audio.powerup();
     else this.audio.bounce();
+    this.burst(m.mesh.position, NEON[m.colorIdx % NEON.length], perfect ? 18 : 6, perfect ? 6 : 3.5, 0.55);
 
     this.layer += 1;
     this.towerTop += BLOCK_H;
@@ -241,9 +248,10 @@ export default class StackTower extends GameBase {
     else m.mesh.position.z = center;
 
     const targetY = this.towerTop + 6;
-    this.camera.position.y = damp(this.camera.position.y, targetY, 3, dt);
-    this.camera.position.x = damp(this.camera.position.x, 10, 3, dt);
-    this.camera.position.z = damp(this.camera.position.z, 10, 3, dt);
-    this.camera.lookAt(0, this.towerTop + 1.5, 0);
+    if (!this._camBase) this._camBase = new THREE.Vector3(10, 8, 10);
+    this._camBase.y = damp(this._camBase.y, targetY, 3, dt);
+    this._camBase.x = damp(this._camBase.x, 10, 3, dt);
+    this._camBase.z = damp(this._camBase.z, 10, 3, dt);
+    this.orbitCamera(dt, this._camBase, new THREE.Vector3(0, this.towerTop + 1.5, 0));
   }
 }

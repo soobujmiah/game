@@ -16,7 +16,8 @@ export default class BlockBreaker extends GameBase {
     color: "#ff8a3d",
     genre: "Arcade",
     difficulty: "Medium",
-    controls: "← → move paddle · Space launch",
+    controls: "← → move paddle · Space launch · drag/QE rotates view",
+    orbitDrag: true,
   };
 
   constructor(ctx) {
@@ -46,11 +47,28 @@ export default class BlockBreaker extends GameBase {
     back.position.set(0, 0.8, -FIELD_D - 0.2);
     this.scene.add(this.wallLeft, this.wallRight, back);
 
-    // Paddle
+    // Paddle — grouped model: glowing core, bright top strip, pink end
+    // guards and a cyan under-light. Group scale.x still drives wide mode.
     this.paddleMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 0.7, roughness: 0.25, metalness: 0.5 });
-    this.paddle = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.4, 0.7), this.paddleMat);
+    this.paddle = new THREE.Group();
+    const paddleCore = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.4, 0.7), this.paddleMat);
+    paddleCore.castShadow = true;
+    const topStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.12, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xbdf6ff, emissiveIntensity: 1.2, roughness: 0.2 })
+    );
+    topStrip.position.set(0, 0.24, -0.2);
+    const guardMat = new THREE.MeshStandardMaterial({ color: 0xff2d78, emissive: 0xff2d78, emissiveIntensity: 0.8, roughness: 0.3, metalness: 0.4 });
+    for (const sx of [-1, 1]) {
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.58, 0.88), guardMat);
+      guard.position.set(sx * 1.28, 0.05, 0);
+      guard.castShadow = true;
+      this.paddle.add(guard);
+    }
+    const paddleLight = new THREE.PointLight(0x22d3ee, 5, 6);
+    paddleLight.position.set(0, 0.9, 0.3);
+    this.paddle.add(paddleCore, topStrip, paddleLight);
     this.paddle.position.set(0, 0.2, 0.5);
-    this.paddle.castShadow = true;
     this.scene.add(this.paddle);
     this.paddleBaseW = 2.4;
 
@@ -247,6 +265,8 @@ export default class BlockBreaker extends GameBase {
       b.mesh.position.set(b.x, 0.32, b.z);
       b.mesh.rotation.x += dt * 6;
       b.mesh.rotation.z += dt * 4;
+      // Sparkle trail behind the energy ball.
+      this.burst(b.mesh.position, 0xffd166, 1, 0.7, 0.3);
 
       // Walls
       if (b.x < -FIELD_W / 2 + 0.32) {
@@ -291,6 +311,7 @@ export default class BlockBreaker extends GameBase {
             this.bricks.splice(i, 1);
             this.score += 10 + br.row * 2;
             this.audio.coin();
+            this.burst(br.mesh.position, NEON[(br.row + this.level) % NEON.length], 10, 5, 0.5);
             this._dropPowerup(br.x, br.z);
             this.hud({ score: this.score });
           } else {
@@ -361,7 +382,8 @@ export default class BlockBreaker extends GameBase {
     }
 
     // Camera
-    this.camera.position.x = damp(this.camera.position.x, this.paddleX * 0.3, 4, dt);
-    this.camera.lookAt(this.paddleX * 0.4, 0, -7);
+    if (!this._camBase) this._camBase = new THREE.Vector3(0, 11, 9.5);
+    this._camBase.x = damp(this._camBase.x, this.paddleX * 0.3, 4, dt);
+    this.orbitCamera(dt, this._camBase, new THREE.Vector3(this.paddleX * 0.4, 0, -7));
   }
 }

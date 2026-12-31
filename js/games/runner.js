@@ -171,6 +171,8 @@ export default class NeonRunner extends GameBase {
     this.player.position.set(0, 0, 0);
     this.playerBody.scale.set(1, 1, 1);
     this.playerBody.rotation.set(0, 0, 0);
+    this.runPhase = 0;
+    for (const limb of [this.armL, this.armR, this.legL, this.legR]) limb.rotation.set(0, 0, 0);
     this.hud({ showTime: false, showLevel: true, showLives: true });
   }
 
@@ -244,6 +246,7 @@ export default class NeonRunner extends GameBase {
     this.inv = 1.6;
     this.shake = 0.6;
     this.audio.hit();
+    this.burst(new THREE.Vector3(this.playerX, this.jumpY + 1, 0), 0x22d3ee, 16, 7, 0.6);
     this.hud({ lives: this.lives });
     if (this.lives <= 0) {
       this.audio.explode();
@@ -258,6 +261,12 @@ export default class NeonRunner extends GameBase {
     if (!this.playing) {
       this.player.position.y = Math.sin(t * 2) * 0.06;
       this.playerBody.rotation.y += dt * 0.8;
+      const idle = Math.sin(t * 2.2) * 0.18;
+      this.armL.rotation.x = idle;
+      this.armR.rotation.x = -idle;
+      this.legL.rotation.x = -idle * 0.5;
+      this.legR.rotation.x = idle * 0.5;
+      this.orbitCamera(dt, new THREE.Vector3(0, 5.1, 7.6), new THREE.Vector3(0, 1.4, -8));
       return;
     }
     if (this.paused || this.over) return;
@@ -394,15 +403,19 @@ export default class NeonRunner extends GameBase {
       if (Math.abs(c.z) < 0.9 && Math.abs(c.x - this.playerX) < 0.85 && Math.abs(c.mesh.position.y - (this.jumpY + 0.6)) < 1.2) {
         this.coinsCollected += 1;
         this.audio.coin();
+        this.burst(c.mesh.position, 0xffd166, 8, 4.5, 0.45);
         this.scene.remove(c.mesh);
         this.coins.splice(i, 1);
       }
     }
 
-    // ---- camera ----
+    // ---- camera (orbit-able perspective) ----
     this.shake = Math.max(0, this.shake - dt * 1.8);
     const sh = this.shake * 0.35;
-    this.camera.position.set((Math.random() - 0.5) * sh, 5.1 + (Math.random() - 0.5) * sh, 7.6);
-    this.camera.lookAt(this.playerX * 0.5, 1.4, -8);
+    this.orbitCamera(
+      dt,
+      new THREE.Vector3((Math.random() - 0.5) * sh, 5.1 + (Math.random() - 0.5) * sh, 7.6),
+      new THREE.Vector3(this.playerX * 0.5, 1.4, -8)
+    );
   }
 }

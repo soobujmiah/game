@@ -207,6 +207,7 @@ export default class StarBlaster extends GameBase {
     this.scene.add(mesh);
     this.lasers.push({ mesh, z: -1, enemy: false });
     this.audio.laser();
+    this.burst(new THREE.Vector3(this.shipX, this.shipY, -1.6), 0x7ff7ff, 2, 2, 0.16);
   }
 
   _spawnAsteroid() {
@@ -317,6 +318,8 @@ export default class StarBlaster extends GameBase {
     if (!this.playing) {
       this.ship.position.y = Math.sin(t * 2) * 0.15;
       this.ship.rotation.z = Math.sin(t * 1.5) * 0.1;
+      if (this.flame) this.flame.scale.set(1, 0.85 + Math.sin(t * 43) * 0.3, 1);
+      this.orbitCamera(dt, new THREE.Vector3(0, 3.4, 7.5), new THREE.Vector3(0, 0.4, -10));
       return;
     }
     if (this.paused || this.over) return;
@@ -533,10 +536,13 @@ export default class StarBlaster extends GameBase {
       }
     }
 
-    // ---- camera ----
+    // ---- camera (orbit-able perspective) ----
     this.shake = Math.max(0, this.shake - dt * 1.6);
     const sh = this.shake * 0.3;
-    this.camera.position.set(this.shipX * 0.25 + (Math.random() - 0.5) * sh, 3.4 + this.shipY * 0.2 + (Math.random() - 0.5) * sh, 7.5);
-    this.camera.lookAt(this.shipX * 0.5, 0.4 + this.shipY * 0.3, -10);
+    this.orbitCamera(
+      dt,
+      new THREE.Vector3(this.shipX * 0.25 + (Math.random() - 0.5) * sh, 3.4 + this.shipY * 0.2 + (Math.random() - 0.5) * sh, 7.5),
+      new THREE.Vector3(this.shipX * 0.5, 0.4 + this.shipY * 0.3, -10)
+    );
   }
 }
